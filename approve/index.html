@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Your estimate</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand">Estimate</span></div></header>
+<main><div class="wrap" id="app">
+  <p class="muted">Loading your estimate…</p>
+</div></main>
+<footer><div class="wrap"><span>Sent with Rigbook</span><a href="../privacy/">Privacy</a></div></footer>
+<noscript><div class="wrap"><p>Turn on JavaScript to see this estimate.</p></div></noscript>
+<script src="../assets/fflate.js"></script>
+<script src="../assets/estlink.js"></script>
+<script>
+(function () {
+  'use strict';
+  // A different link opened in the same tab changes only the part after "#"; reload to show it.
+  window.addEventListener('hashchange', function () { location.reload(); });
+  var SITE = 'https://getrigbookapp.com';
+  var app = document.getElementById('app');
+  var est = null, view = 'review', answer = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+  function money(c) { return (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function qty(q) { return String(Math.round(q * 100) / 100); }
+  function day(ts) { try { return new Date(ts).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } }
+  function first(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+  function bizName() { return est.biz.name || 'your contractor'; }
+
+  function paper() {
+    var b = est.biz, rows = est.items.map(function (it) {
+      return '<tr><td>' + esc(it.desc) + '<span class="q">' + esc(qty(it.qty)) + ' ' + esc(it.unit) + ' × ' + money(it.price) + '</span></td><td class="r">' + money(it.total) + '</td></tr>';
+    }).join('');
+    var meta = '<dt>For</dt><dd>' + esc(est.cname) + '</dd>' +
+      (est.address ? '<dt>Job site</dt><dd>' + esc(est.address) + '</dd>' : '') +
+      (est.planned ? '<dt>Planned</dt><dd>' + esc(est.planned) + '</dd>' : '') +
+      '<dt>Date</dt><dd>' + esc(day(est.sentTs)) + '</dd>';
+    return '<div class="paper">' +
+      '<div class="from"><div><b>' + esc(b.name || 'Estimate') + '</b>' +
+        (b.phone ? '<span class="small">' + esc(b.phone) + '</span><br>' : '') + (b.email ? '<span class="small">' + esc(b.email) + '</span>' : '') +
+      '</div><div class="num">' + esc(est.num) + '</div></div>' +
+      '<h3>' + esc(est.title) + '</h3><dl class="meta-row">' + meta + '</dl>' +
+      '<table class="items"><thead><tr><th>Item</th><th class="r">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="tot"><div><span>Subtotal</span><span>' + money(est.sub) + '</span></div>' +
+        (est.tax ? '<div><span>' + esc(est.taxLabel || 'Tax') + '</span><span>' + money(est.tax) + '</span></div>' : '') +
+        '<div class="grand"><span>Total</span><span>' + money(est.total) + '</span></div></div>' +
+      (est.notes ? '<p class="terms">' + esc(est.notes) + '</p>' : '') +
+    '</div>';
+  }
+
+  function replyMessage() {
+    var link = SITE + '/r/#' + RigbookLink.packReply({ token: est.token, num: est.num, answer: answer.answer, name: answer.name, note: answer.note, ts: answer.ts, total: est.total });
+    var who = answer.name ? 'this is ' + answer.name + '. ' : '';
+    var line = answer.answer === 'approve'
+      ? 'Hi, ' + who + 'I approve estimate ' + est.num + ' (' + est.title + ') for ' + money(est.total) + '.'
+      : 'Hi, ' + who + 'I\u2019m declining estimate ' + est.num + ' (' + est.title + ').' + (answer.note ? ' ' + answer.note : '');
+    return line + '\n\nRecord it in Rigbook: ' + link;
+  }
+
+  function render() {
+    var box;
+    if (view === 'review') {
+      box = '<div class="card"><h2 style="margin-top:0">Approve this estimate</h2>' +
+        '<div class="field"><label for="nm">Type your full name to approve</label><input id="nm" autocomplete="name" placeholder="Full name" value="' + esc(est.cname) + '"></div>' +
+        '<p class="small">By approving, you agree to the work and the price above. Your name and today\u2019s date are sent to ' + esc(bizName()) + '.</p>' +
+        '<p class="err" id="err" role="alert"></p>' +
+        '<button type="button" class="btn primary" data-act="approve">Approve ' + money(est.total) + '</button>' +
+        '<button type="button" class="btn" data-act="decline-start">Decline</button></div>';
+    } else if (view === 'decline') {
+      box = '<div class="card"><h2 style="margin-top:0">Decline this estimate</h2>' +
+        '<div class="field"><label for="why">Reason (optional)</label><textarea id="why" maxlength="300" placeholder="For example: the price is higher than I planned"></textarea></div>' +
+        '<button type="button" class="btn danger" data-act="decline">Decline estimate</button>' +
+        '<button type="button" class="btn" data-act="back">Go back</button></div>';
+    } else {
+      var msg = replyMessage(), b = est.biz, phone = String(b.phone || '').replace(/[^0-9+]/g, '');
+      var subj = (answer.answer === 'approve' ? 'Approved: ' : 'Declined: ') + est.num + ' ' + est.title;
+      var yes = answer.answer === 'approve';
+      box = '<div class="card done"><h2>' + (yes ? 'One more step' : 'Almost done') + '</h2>' +
+        '<p>Send your answer to ' + esc(bizName()) + ' so ' + (yes ? 'they can put you on the schedule' : 'they know') + '. Your message is ready; just tap send.</p>' +
+        (phone ? '<a class="btn primary" href="sms:' + esc(phone) + '?&body=' + encodeURIComponent(msg) + '">Text ' + esc(first(b.name) || b.phone) + '</a>' : '') +
+        (b.email ? '<a class="btn' + (phone ? '' : ' primary') + '" href="mailto:' + encodeURIComponent(b.email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(msg) + '">Email ' + esc(b.email) + '</a>' : '') +
+        '<button type="button" class="btn" data-act="copy">Copy message</button>' +
+        '<p class="small" style="margin-top:12px" id="copied" role="status"></p>' +
+        (!phone && !b.email ? '<p class="small">Copy the message and send it to ' + esc(bizName()) + ' however you usually reach them.</p>' : '') +
+        '<button type="button" class="btn" data-act="back" style="margin-top:4px">Change my answer</button></div>';
+    }
+    app.innerHTML = '<p class="kick">Please review your estimate</p>' + paper() + box +
+      (est.biz.phone ? '<p class="small">Questions? Call or text ' + esc(est.biz.phone) + '.</p>' : '');
+  }
+
+  function fail(msg) {
+    app.innerHTML = '<h1>Link not working</h1><p class="lede">' + esc(msg) + '</p><p>Ask your contractor to send the estimate again.</p>';
+  }
+
+  app.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-act]'); if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'approve') {
+      var nm = String(document.getElementById('nm').value || '').replace(/\s+/g, ' ').trim();
+      if (nm.length < 2) { document.getElementById('err').textContent = 'Type your full name to approve.'; document.getElementById('nm').focus(); return; }
+      answer = { answer: 'approve', name: nm, note: '', ts: Date.now() }; view = 'send';
+    } else if (act === 'decline-start') { view = 'decline'; }
+    else if (act === 'decline') {
+      var why = document.getElementById('why');
+      answer = { answer: 'decline', name: est.cname, note: why ? String(why.value || '').trim().slice(0, 300) : '', ts: Date.now() }; view = 'send';
+    } else if (act === 'back') { view = 'review'; answer = null; }
+    else if (act === 'copy') {
+      var m = replyMessage(), out = document.getElementById('copied');
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(m) : Promise.reject())
+        .then(function () { out.textContent = 'Copied. Paste it into a text or email to ' + bizName() + '.'; },
+              function () { window.prompt('Copy this message:', m); });
+      return;
+    }
+    render(); window.scrollTo(0, view === 'review' ? 0 : document.body.scrollHeight);
+  });
+
+  try {
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (!h) { fail('This link is missing the estimate.'); return; }
+    est = RigbookLink.unpackEstimate(h);
+    document.title = est.num + ' from ' + (est.biz.name || 'your contractor');
+    render();
+  } catch (e) { fail('This link looks incomplete. It may have been cut off when it was copied.'); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Customer answer · Rigbook</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand">Rigbook</span></div></header>
+<main><div class="wrap" id="app"><p class="muted">Opening Rigbook…</p></div></main>
+<footer><div class="wrap"><a href="../">Rigbook</a><a href="../privacy/">Privacy</a></div></footer>
+<script src="../assets/fflate.js"></script>
+<script src="../assets/estlink.js"></script>
+<script>
+(function () {
+  'use strict';
+  // A different link opened in the same tab changes only the part after "#"; reload to show it.
+  window.addEventListener('hashchange', function () { location.reload(); });
+  // A customer's answer to an estimate. This page hands it to the contractor's Rigbook app.
+  var app = document.getElementById('app');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
+  function money(c) { return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var h = String(location.hash || '').replace(/^#/, ''), r = null;
+  try { r = RigbookLink.unpackReply(h); } catch (e) { r = null; }
+  if (!r) {
+    app.innerHTML = '<h1>Link not working</h1><p class="lede">This answer link looks incomplete. It may have been cut off when it was copied.</p>';
+    return;
+  }
+  var appUrl = 'rigbook://reply#' + h;
+  var line = r.answer === 'approve'
+    ? '<b>' + esc(r.name) + '</b> approved ' + esc(r.num) + ' for <b>' + money(r.total) + '</b>.'
+    : 'The customer declined ' + esc(r.num) + '.' + (r.note ? ' Note: \u201C' + esc(r.note) + '\u201D' : '');
+  app.innerHTML = '<h1>' + (r.answer === 'approve' ? 'Estimate approved' : 'Estimate declined') + '</h1>' +
+    '<div class="card"><p style="margin:0">' + line + '</p></div>' +
+    '<a class="btn primary" href="' + esc(appUrl) + '">Open in Rigbook</a>' +
+    '<p class="small" style="margin-top:14px">This link is for the contractor who sent the estimate. It opens their Rigbook app on iPhone, where they confirm the answer and it\u2019s recorded.</p>';
+  setTimeout(function () { location.href = appUrl; }, 400);
+})();
+</script>
+</body>
+</html>

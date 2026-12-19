@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Choose a new password · Rigbook</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Rigbook</a></div></header>
+<main><div class="wrap" id="app"><p class="muted">Checking your link…</p></div></main>
+<footer><div class="wrap"><a href="../support/">Support</a><a href="../privacy/">Privacy</a></div></footer>
+<script src="../assets/supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var URL_ = '', KEY = '';
+  var app = document.getElementById('app');
+  function expired() {
+    app.innerHTML = '<h1>Link expired</h1><p class="lede">This reset link has expired or was already used. In Rigbook, tap <b>Sign in</b>, then <b>Forgot password?</b> to get a new one.</p><a class="btn primary" href="rigbook://">Open Rigbook</a>';
+  }
+  if (!URL_ || !KEY || !window.supabase) { expired(); return; }
+  var hash = String(location.hash || '');
+  if (/error/.test(hash) || !/access_token=/.test(hash) || !/type=recovery/.test(hash)) { expired(); return; }
+
+  // Reads the one-time token from the link. Nothing is kept in this browser afterwards.
+  var sb = window.supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: false, autoRefreshToken: false } });
+
+  function form() {
+    app.innerHTML = '<h1>New password</h1><p class="lede">Choose a new password for your Rigbook account.</p>' +
+      '<form id="f" novalidate><div class="field"><label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>' +
+      '<div class="field"><label for="p2">Confirm new password</label><input id="p2" type="password" autocomplete="new-password"></div>' +
+      '<p class="err" id="err" role="alert"></p><button class="btn primary" id="go" type="submit">Save new password</button></form>';
+    document.getElementById('f').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value, err = document.getElementById('err'), go = document.getElementById('go');
+      if (p1.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+      if (p1 !== p2) { err.textContent = 'The two passwords don\u2019t match.'; return; }
+      go.disabled = true; err.textContent = '';
+      sb.auth.updateUser({ password: p1 }).then(function (r) {
+        if (r.error) { go.disabled = false; err.textContent = /same|different/i.test(r.error.message) ? 'Pick a password you haven\u2019t used before.' : (r.error.message || 'That didn\u2019t work. Try again.'); return; }
+        sb.auth.signOut({ scope: 'local' });
+        app.innerHTML = '<h1>Password changed</h1><p class="lede">Go back to Rigbook on your iPhone and sign in with your new password.</p><a class="btn primary" href="rigbook://">Open Rigbook</a>';
+      });
+    });
+  }
+  sb.auth.getSession().then(function (r) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (r && r.data && r.data.session) form(); else expired();
+  }, expired);
+})();
+</script>
+</body>
+</html>

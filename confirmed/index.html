@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Email confirmed · Rigbook</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">Rigbook</a></div></header>
+<main><div class="wrap" id="app">
+  <h1>You're all set</h1>
+  <p class="lede">Your email is confirmed. Go back to Rigbook on your iPhone and sign in with your email and password.</p>
+  <a class="btn primary" href="rigbook://">Open Rigbook</a>
+</div></main>
+<footer><div class="wrap"><a href="../support/">Support</a><a href="../privacy/">Privacy</a></div></footer>
+<script>
+(function () {
+  // Supabase sends people here with ?error=... or #error=... when a link has expired or was already used.
+  var q = new URLSearchParams(location.search + '&' + String(location.hash).replace(/^#/, ''));
+  if (q.get('error') || q.get('error_code')) {
+    document.getElementById('app').innerHTML =
+      '<h1>Link expired</h1><p class="lede">This confirmation link has expired or was already used. Open Rigbook and sign in. If your email isn\u2019t confirmed yet, create the account again to get a new link.</p>' +
+      '<a class="btn primary" href="rigbook://">Open Rigbook</a>';
+  }
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+})();
+</script>
+</body>
+</html>
