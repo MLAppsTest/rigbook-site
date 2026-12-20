@@ -46,7 +46,7 @@ li{margin:4px 0}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:#16181A;box-shadow:0 3px 0 #16181A}
 .btn.danger{background:var(--bad-bg);color:var(--bad);border-color:var(--bad);box-shadow:0 3px 0 var(--bad)}
-.btn+.btn{margin-top:12px}
+.btn+.btn,form+.btn{margin-top:12px}
 .btn[hidden]{display:none}
 footer{border-top:2px solid var(--line);padding:18px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px}
