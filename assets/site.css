@@ -28,6 +28,9 @@ header.top::after{content:"";display:block;height:12px;background:repeating-line
 header.top nav{display:flex;gap:16px;font-weight:600;font-size:15px}
 header.top nav a{text-decoration:none;color:var(--hero-muted)}
 header.top nav a:hover{color:var(--hero-fg)}
+header.top nav{align-items:center}
+header.top nav a.cta{color:var(--accent-fg);background:var(--accent);padding:9px 14px;border-radius:5px;font-weight:700;letter-spacing:.03em}
+header.top nav a.cta:hover{color:var(--accent-fg)}
 main{padding:28px 0 56px}
 h1{font:800 clamp(34px,9vw,52px)/1.02 var(--display);letter-spacing:.01em;text-transform:uppercase;margin:0 0 12px}
 h2{font:800 25px/1.15 var(--display);letter-spacing:.03em;text-transform:uppercase;margin:30px 0 8px}
